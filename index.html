@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusTimer - Pomodoro</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#ec4899', // Pink 500
+                        dark: {
+                            bg: '#0f172a',
+                            card: '#1e293b',
+                            border: '#334155',
+                            textId: '#e2e8f0',
+                            textMuted: '#94a3b8'
+                        },
+                        light: {
+                            bg: '#f8fafc',
+                            card: '#ffffff',
+                            border: '#e2e8f0',
+                            textId: '#0f172a',
+                            textMuted: '#64748b'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Glassmorphism utilities and global styles */
+        body {
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Smooth transitions for interactive elements */
+        button {
+            transition: all 0.3s ease;
+        }
+
+        /* Toggle switch styles */
+        input:checked~.bg-light-border,
+        input:checked~.bg-dark-border {
+            background-color: #6366f1 !important;
+            /* Tailwind primary */
+        }
+
+        input:checked~.dot {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+
+<body
+    class="bg-light-bg text-light-textId dark:bg-dark-bg dark:text-dark-textId min-h-screen flex items-center justify-center relative overflow-hidden transition-colors duration-500">
+
+    <!-- Decorative Background Elements -->
+    <div
+        class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-primary/20 dark:bg-primary/20 rounded-full blur-[100px] pointer-events-none">
+    </div>
+    <div
+        class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-secondary/20 dark:bg-secondary/20 rounded-full blur-[100px] pointer-events-none">
+    </div>
+
+    <!-- Top Navigation Controls -->
+    <div class="absolute top-6 right-6 z-10 flex space-x-3">
+        <!-- Volume Toggle -->
+        <button id="btn-volume"
+            class="p-3 rounded-full bg-white dark:bg-dark-card shadow-lg hover:shadow-xl border border-light-border dark:border-dark-border text-light-textMuted dark:text-dark-textMuted hover:text-primary dark:hover:text-primary transition-all duration-300 transform hover:scale-105"
+            aria-label="Toggle Sound">
+            <!-- Sound On Icon -->
+            <svg id="icon-sound-on" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z">
+                </path>
+            </svg>
+            <!-- Sound Off Icon -->
+            <svg id="icon-sound-off" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+                    clip-rule="evenodd"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+            </svg>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btn-settings"
+            class="p-3 rounded-full bg-white dark:bg-dark-card shadow-lg hover:shadow-xl border border-light-border dark:border-dark-border text-light-textMuted dark:text-dark-textMuted hover:text-primary dark:hover:text-primary transition-all duration-300 transform hover:scale-105"
+            aria-label="Open Settings">
+            <!-- Gear Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                </path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+        </button>
+
+        <!-- Existing Theme Toggle -->
+        <button id="theme-toggle"
+            class="p-3 rounded-full bg-white dark:bg-dark-card shadow-lg hover:shadow-xl border border-light-border dark:border-dark-border text-light-textMuted dark:text-dark-textMuted hover:text-primary dark:hover:text-primary transition-all duration-300 transform hover:scale-105"
+            aria-label="Toggle Dark Mode">
+            <!-- Sun Icon -->
+            <svg id="theme-toggle-light-icon" class="w-6 h-6 hidden" fill="none" stroke="currentColor"
+                viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+                </path>
+            </svg>
+            <!-- Moon Icon -->
+            <svg id="theme-toggle-dark-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Main Floating Card -->
+    <main class="w-11/12 max-w-md z-10 animate-float">
+        <div class="glass-card rounded-3xl p-8 md:p-12 flex flex-col items-center">
+
+            <!-- Header Section -->
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold tracking-tight mb-2">FocusTimer</h1>
+                <p class="text-light-textMuted dark:text-dark-textMuted text-sm font-medium">Stay productive, stay
+                    focused.</p>
+            </div>
+
+            <!-- Mode Selector -->
+            <div
+                class="flex space-x-2 bg-light-border/50 dark:bg-dark-border/50 p-1 rounded-full mb-10 w-full relative">
+                <!-- Active background pill (visual only, for animation later, currently statically styled on active button) -->
+                <button id="mode-pomodoro"
+                    class="mode-btn flex-1 py-2 px-4 rounded-full text-sm font-semibold bg-white dark:bg-dark-card shadow-sm text-primary transition-colors">Pomodoro</button>
+                <button id="mode-short"
+                    class="mode-btn flex-1 py-2 px-4 rounded-full text-sm font-medium text-light-textMuted dark:text-dark-textMuted hover:text-light-textId dark:hover:text-white transition-colors">Short
+                    Break</button>
+                <button id="mode-long"
+                    class="mode-btn flex-1 py-2 px-4 rounded-full text-sm font-medium text-light-textMuted dark:text-dark-textMuted hover:text-light-textId dark:hover:text-white transition-colors">Long
+                    Break</button>
+            </div>
+
+            <!-- Task Management -->
+            <div class="w-full mb-10 group relative">
+                <input type="text" id="task-input" placeholder="What are you working on?"
+                    class="w-full bg-transparent border-b-2 border-transparent hover:border-light-border/50 dark:hover:border-dark-border/50 focus:border-primary dark:focus:border-primary text-center text-lg font-medium text-light-textId dark:text-white pb-2 outline-none transition-colors placeholder:text-light-textMuted/70 dark:placeholder:text-dark-textMuted/70">
+            </div>
+
+            <!-- Timer Display -->
+            <div class="relative flex items-center justify-center w-64 h-64 mb-10 group cursor-pointer">
+                <!-- Outer Ring Base -->
+                <svg class="absolute w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="48" fill="transparent" stroke="currentColor" stroke-width="2"
+                        class="text-light-border dark:text-dark-border" />
+                    <!-- Progress Ring -->
+                    <circle id="progress-ring" cx="50" cy="50" r="48" fill="transparent" stroke="currentColor"
+                        stroke-width="2" stroke-dasharray="301.59" stroke-dashoffset="0" stroke-linecap="round"
+                        class="text-primary transition-all duration-1000 ease-linear drop-shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
+                </svg>
+
+                <!-- Time Text -->
+                <div class="text-center z-10 transform transition-transform group-hover:scale-105">
+                    <div id="time-display"
+                        class="text-7xl font-bold tracking-tighter text-light-textId dark:text-white tabular-nums">25:00
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center space-x-6 w-full justify-center">
+                <button id="btn-reset"
+                    class="w-14 h-14 rounded-2xl flex items-center justify-center bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-light-textMuted dark:text-dark-textMuted hover:text-primary dark:hover:text-primary hover:scale-105 active:scale-95 shadow-sm hover:shadow-md transition-all">
+                    <!-- Reset Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                        </path>
+                    </svg>
+                </button>
+
+                <button id="btn-play-pause"
+                    class="w-20 h-20 rounded-3xl flex items-center justify-center bg-gradient-to-br from-primary to-indigo-600 text-white shadow-[0_8px_20px_-6px_rgba(99,102,241,0.6)] hover:shadow-[0_12px_25px_-4px_rgba(99,102,241,0.7)] hover:scale-105 active:scale-95 transition-all">
+                    <!-- Play Icon (Default) -->
+                    <svg id="icon-play" class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <!-- Pause Icon (Hidden by default) -->
+                    <svg id="icon-pause" class="w-10 h-10 hidden" fill="currentColor" viewBox="0 0 20 20"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+
+                <button id="btn-skip"
+                    class="w-14 h-14 rounded-2xl flex items-center justify-center bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-light-textMuted dark:text-dark-textMuted hover:text-primary dark:hover:text-primary hover:scale-105 active:scale-95 shadow-sm hover:shadow-md transition-all">
+                    <!-- Skip Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Session Tracking -->
+            <div class="mt-10 flex flex-col items-center">
+                <div class="flex space-x-3" id="session-tracker">
+                    <!-- DOTS -->
+                    <div class="session-dot w-3 h-3 rounded-full bg-light-border dark:bg-dark-border transition-colors">
+                    </div>
+                    <div class="session-dot w-3 h-3 rounded-full bg-light-border dark:bg-dark-border transition-colors">
+                    </div>
+                    <div class="session-dot w-3 h-3 rounded-full bg-light-border dark:bg-dark-border transition-colors">
+                    </div>
+                    <div class="session-dot w-3 h-3 rounded-full bg-light-border dark:bg-dark-border transition-colors">
+                    </div>
+                </div>
+                <p id="session-count-text"
+                    class="text-xs text-light-textMuted dark:text-dark-textMuted font-medium mt-3 uppercase tracking-wider">
+                    0 / 4 Sessions</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Confirmation Modal (Hidden by default) -->
+    <div id="confirmation-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/20 dark:bg-black/40 backdrop-blur-sm"></div>
+
+        <!-- Modal Content -->
+        <div class="glass-card rounded-2xl p-6 w-11/12 max-w-sm relative z-10 transform translate-y-4 transition-transform duration-300 shadow-2xl"
+            id="modal-content">
+            <div class="text-center mb-6">
+                <div
+                    class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-orange-100 dark:bg-orange-900/30 mb-4 text-orange-600 dark:text-orange-400">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-light-textId dark:text-white" id="modal-title">Are you sure?</h3>
+                <p class="text-sm text-light-textMuted dark:text-dark-textMuted mt-2" id="modal-message">Your current
+                    progress will be lost.</p>
+            </div>
+
+            <div class="flex space-x-3">
+                <button id="modal-btn-cancel"
+                    class="flex-1 py-2 px-4 rounded-xl text-sm font-medium border border-light-border dark:border-dark-border text-light-textId dark:text-white hover:bg-light-border/30 dark:hover:bg-dark-border/30 transition-colors">
+                    Cancel
+                </button>
+                <button id="modal-btn-confirm"
+                    class="flex-1 py-2 px-4 rounded-xl text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/30 transition-colors">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal (Hidden by default) -->
+    <div id="settings-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/20 dark:bg-black/40 backdrop-blur-sm" id="settings-backdrop"></div>
+
+        <!-- Modal Content -->
+        <div class="glass-card rounded-2xl p-6 w-11/12 max-w-sm relative z-10 transform translate-y-4 transition-transform duration-300 shadow-2xl"
+            id="settings-content">
+            <h3
+                class="text-xl font-bold text-light-textId dark:text-white mb-4 border-b border-light-border dark:border-dark-border pb-2">
+                Settings</h3>
+
+            <div class="space-y-4 mb-6">
+                <!-- Timers -->
+                <div>
+                    <h4
+                        class="text-sm font-semibold text-light-textMuted dark:text-dark-textMuted mb-2 uppercase tracking-wide">
+                        Timers (minutes)</h4>
+                    <div class="flex space-x-3">
+                        <div class="flex-1">
+                            <label class="block text-xs text-light-textId dark:text-white mb-1">Pomodoro</label>
+                            <input type="number" id="setting-pomodoro" value="25" min="1" max="90"
+                                class="w-full bg-white/50 dark:bg-dark-bg/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-light-textId dark:text-white focus:outline-none focus:ring-2 focus:ring-primary backdrop-blur-sm">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs text-light-textId dark:text-white mb-1">Short Break</label>
+                            <input type="number" id="setting-short" value="5" min="1" max="30"
+                                class="w-full bg-white/50 dark:bg-dark-bg/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-light-textId dark:text-white focus:outline-none focus:ring-2 focus:ring-primary backdrop-blur-sm">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs text-light-textId dark:text-white mb-1">Long Break</label>
+                            <input type="number" id="setting-long" value="15" min="1" max="60"
+                                class="w-full bg-white/50 dark:bg-dark-bg/50 border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-light-textId dark:text-white focus:outline-none focus:ring-2 focus:ring-primary backdrop-blur-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toggles -->
+                <div class="space-y-3">
+                    <h4
+                        class="text-sm font-semibold text-light-textMuted dark:text-dark-textMuted mb-2 uppercase tracking-wide">
+                        Preferences</h4>
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span
+                            class="text-sm text-light-textId dark:text-white font-medium group-hover:text-primary transition-colors">Auto-start
+                            next timer</span>
+                        <div class="relative">
+                            <input type="checkbox" id="setting-autostart" class="sr-only">
+                            <div
+                                class="block bg-light-border dark:bg-dark-border w-10 h-6 rounded-full transition-colors">
+                            </div>
+                            <div
+                                class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform">
+                            </div>
+                        </div>
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span
+                            class="text-sm text-light-textId dark:text-white font-medium group-hover:text-primary transition-colors">Auto-switch
+                            modes</span>
+                        <div class="relative">
+                            <input type="checkbox" id="setting-autoswitch" class="sr-only" checked>
+                            <div
+                                class="block bg-light-border dark:bg-dark-border w-10 h-6 rounded-full transition-colors">
+                            </div>
+                            <div
+                                class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform">
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button id="btn-settings-close"
+                    class="py-2 px-4 rounded-xl text-sm font-bold bg-primary hover:bg-indigo-600 text-white shadow-lg shadow-primary/30 transition-colors w-full">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
