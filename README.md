@@ -1,5 +1,7 @@
 # FocusTimer - Pomodoro App
 
+> ✨ **Vibe Coded:** This entire project was built via AI-assisted "vibe coding". I focused on the creative vision, design aesthetics (glassmorphism, animations), and user experience, while the AI handled the heavy lifting of the vanilla JS and TailwindCSS.
+
 A simple, beautifully designed Pomodoro timer focus tool to help you stay productive.
 
 ## 🎨 Design approach
